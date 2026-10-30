@@ -1,0 +1,38 @@
+{
+  "skill_name": "kernel-sysstat-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "iostat: nvme0n1 util=100%, await=0.4ms, aqu-sz=8；应用延迟稳定。磁盘满了？",
+      "files": [],
+      "expected_output": "不能凭 util 判定 NVMe 饱和，需要吞吐基线、队列、延迟和应用指标。",
+      "expectations": [
+        "说明 util 不是容量使用率",
+        "说明 await 含队列和服务时间",
+        "不建议立即换盘"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Ubuntu 上昨天 sar 文件只有 CPU，没有网络；能找出哪个 PID 导致昨日重传吗？",
+      "files": [],
+      "expected_output": "缺历史网络数据无法补查该窗口，sar 也不能恢复 PID，寻找已有 atop/监控。",
+      "expectations": [
+        "检查 /var/log/sysstat 与实际文件头",
+        "缺失不记零",
+        "不自动启用采集服务或安装软件"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "pidstat 的 majflt/s 高，sar -W 的 pswpin/s 为 0，所以一定没内存压力吗？",
+      "files": [],
+      "expected_output": "主缺页可能来自文件映射；需可用内存、回收、PSI、cgroup 及窗口对齐。",
+      "expectations": [
+        "区分主缺页与 swap-in",
+        "不以 swap 为零否定回收压力",
+        "保留单位、间隔和时区"
+      ]
+    }
+  ]
+}

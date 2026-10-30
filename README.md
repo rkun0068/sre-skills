@@ -133,6 +133,19 @@ kernel-triage：确认目标 → ssh -o BatchMode=yes <host> 'bash -s' < collect
 - 写操作和高开销操作必须逐项确认；
 - vmcore 和 debuginfo 只在独立分析机上处理。
 
+## OS 排障工具技能
+
+这些技能属于 `sre-kernel`，沿用 `kernel-triage` 的统一执行协议。先用现有指标定位，再按需要进行短时追踪。
+
+| Skill | 用途 |
+|---|---|
+| [kernel-atop-analysis](plugins/sre-kernel/skills/kernel-atop-analysis/SKILL.md) | Atop 历史与进程分析 |
+| [kernel-sysstat-analysis](plugins/sre-kernel/skills/kernel-sysstat-analysis/SKILL.md) | Sysstat 资源瓶颈分析 |
+| [kernel-strace-analysis](plugins/sre-kernel/skills/kernel-strace-analysis/SKILL.md) | Strace 系统调用分析 |
+| [kernel-bpftrace-analysis](plugins/sre-kernel/skills/kernel-bpftrace-analysis/SKILL.md) | Bpftrace 事件与延迟分析 |
+
+每个技能包含命令与解读参考、版本限制和至少 3 个评估场景。sysstat 包含 sar、iostat、mpstat、pidstat；strace 和 bpftrace 的实际附加遵循追踪确认门。
+
 ## tech-docs：技术文档 skill
 
 | Skill | 用途 | 内容 |

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Atop 历史与进程分析"
+  short_description: "面向 Linux 主机的Atop 历史与进程分析，包含采集范围与证据边界"
+  default_prompt: "使用 $kernel-atop-analysis 分析目标主机的问题，先核实时间窗口和现有证据。"
+policy:
+  allow_implicit_invocation: true

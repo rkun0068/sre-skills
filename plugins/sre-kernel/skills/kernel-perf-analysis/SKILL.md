@@ -83,9 +83,11 @@ ssh -o BatchMode=yes <host> 'bash -s' < SKILL_DIR/scripts/use_snapshot.sh
 |---|---|---|
 | 0 | `/proc`、`/sys`、sysstat、iproute2、`ss`、`nstat` | 可以直接执行 |
 | 1 | `perf stat`、`perf top`（不超过 10 秒） | 执行前说明开销 |
-| 2 | `perf record`、bcc、bpftrace、ftrace perf-tools、火焰图、`tcpdump` | **确认门**：必须限定时长，输出写到 `/tmp` 并在用完后删除 |
+| 2 | `perf record`、bcc、bpftrace、strace、ftrace perf-tools、火焰图、`tcpdump` | **确认门**：时长、输出去向与清理遵循 `kernel-triage`，默认返回分析端 |
 
 各档位的工具清单、在 RHEL 和 Ubuntu 上的包名与路径差异，以及开销说明，见 [references/tooling.md](references/tooling.md)。
+
+工具专项流程：历史系统与进程关联用 [`kernel-atop-analysis`](../kernel-atop-analysis/SKILL.md)，资源采样和 sar 历史用 [`kernel-sysstat-analysis`](../kernel-sysstat-analysis/SKILL.md)，系统调用错误/等待用 [`kernel-strace-analysis`](../kernel-strace-analysis/SKILL.md)，事件假设验证用 [`kernel-bpftrace-analysis`](../kernel-bpftrace-analysis/SKILL.md)。按问题只加载需要的技能。
 
 ### 5. 结论
 

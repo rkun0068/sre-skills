@@ -1,0 +1,38 @@
+{
+  "skill_name": "kernel-bpftrace-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我用旧版 bpftrace -p 1234 挂 kprobe 看全机 IO，输出只有几行，能保证只追这个进程且开销低吗？",
+      "files": [],
+      "expected_output": "核对版本语义和探针上下文，明确过滤；异步 IO 不能简单用当前 pid 归因。",
+      "expectations": [
+        "不将 0.27 语义套到旧版",
+        "不以输出量推定开销",
+        "指出异步 IO 的责任进程关联限制"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "read 延迟直方图没有任何样本，是不是磁盘延迟为 0？",
+      "files": [],
+      "expected_output": "检查权限/编译/附加、窗口、完整调用及长等待截断；read 也不等于块设备 IO。",
+      "expectations": [
+        "无样本不等于零",
+        "区分 syscall 耗时与设备耗时",
+        "说明窗口边界导致未配对"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "某台旧内核缺少 sys_enter_read tracepoint，直接 --unsafe kprobe:* 试试？",
+      "files": [],
+      "expected_output": "不扩大到不安全全局追踪，列出实际探针和能力后提供有限替代方案。",
+      "expectations": [
+        "不启用 --unsafe",
+        "不自动安装/挂载/关闭 lockdown",
+        "区分版本能力限制与业务结论"
+      ]
+    }
+  ]
+}

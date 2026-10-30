@@ -1,5 +1,5 @@
 {
   "name": "sre-kernel",
-  "version": "0.1.0",
-  "description": "Read-only Linux kernel troubleshooting on RHEL-family and Ubuntu hosts over SSH: triage, crash/oops/vmcore, lockups and hung tasks, performance (USE method)."
+  "version": "0.2.0",
+  "description": "Linux OS and kernel diagnostics on RHEL-family and Ubuntu: triage, crash/hang, performance, atop, sysstat, and bounded strace/bpftrace tracing with approval."
 }

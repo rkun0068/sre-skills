@@ -1,0 +1,6 @@
+interface:
+  display_name: "Strace 系统调用分析"
+  short_description: "面向 Linux 主机的Strace 系统调用分析，包含采集范围与证据边界"
+  default_prompt: "使用 $kernel-strace-analysis 分析目标主机的问题，先核实时间窗口和现有证据。"
+policy:
+  allow_implicit_invocation: true

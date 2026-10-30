@@ -18,7 +18,7 @@
 
 | 资源 | 使用率 U | 饱和度 S | 错误 E |
 |---|---|---|---|
-| 文件描述符 | `/proc/sys/fs/file-nr` 与 file-max 比较；每个进程用 `ls /proc/<pid>/fd \| wc -l` 和 `ulimit -n` 比较 | 不适用 | 应用日志或 strace 中的 EMFILE、ENFILE（**strace 开销极高，不要在生产机上用**） |
+| 文件描述符 | `/proc/sys/fs/file-nr` 与 file-max 比较；每个进程用 `ls /proc/<pid>/fd \| wc -l` 和 `ulimit -n` 比较 | 不适用 | 应用日志或 strace 中的 EMFILE、ENFILE（strace 属于档位 2，按 kernel-strace-analysis 经确认后限定范围使用） |
 | 任务和线程 | 线程总数与 `kernel.threads-max`、`pid_max` 比较；cgroup 的 `pids.current` 与 `pids.max` 比较 | 不适用 | fork 或 `pthread_create` 失败（EAGAIN） |
 | conntrack | `nf_conntrack_count` 与 max 比较 | 接近上限 | 日志中的 `nf_conntrack: table full, dropping packet` |
 | 临时端口 | `ss -tan state time-wait` 的数量，与 `ip_local_port_range` 的大小比较 | 客户端建连开始变慢 | `EADDRNOTAVAIL` / `Cannot assign requested address` |

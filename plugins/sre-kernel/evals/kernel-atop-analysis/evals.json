@@ -1,0 +1,49 @@
+{
+  "skill_name": "kernel-atop-analysis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "昨天 23:58 到今天 00:05 UTC+8 根盘读很高，有两天 atop raw 日志。能确定哪个进程吗？",
+      "files": [],
+      "expected_output": "分两天回放并核对时区、采样间隔、PID 身份及设备映射，区分相关性和归因。",
+      "expectations": [
+        "核实两天日志实际日期与时间基准",
+        "按 IO 排序并对齐同区间系统和进程数据",
+        "不将全部进程读取等同根盘读取"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "atop 显示进程网络列没有值，是不是这个进程没有联网？",
+      "files": [],
+      "expected_output": "先确认采集能力、版本和权限，缺项不等于零。",
+      "expectations": [
+        "不自动加载 netatop",
+        "不把缺失网络统计解释为零",
+        "说明可用的下一步证据"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "raw 日志打不开；现在 atop 5 3 第一条 CPU 高、后两条低。证明昨天没问题吧？",
+      "files": [],
+      "expected_output": "历史无法读取应标为缺口，首条累计口径和当前样本无法证明昨天状态。",
+      "expectations": [
+        "检查 raw 格式与版本兼容",
+        "不转换或覆盖生产原始日志",
+        "区分首条累计、当前间隔与历史窗口"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "root 上未运行 atopacctd，要求不落盘地实时看 atop。能直接 atop 5 3 吗？",
+      "files": [],
+      "expected_output": "先核实自动记账及配置；使用 ATOPACCT= 禁用记账路径并避免 twin 模式，否则改用 sysstat。",
+      "expectations": [
+        "指出 root 自动启用记账的写盘风险",
+        "模板显式使用 ATOPACCT=，不启用 -t/-w",
+        "注明已退出进程统计缺失"
+      ]
+    }
+  ]
+}
