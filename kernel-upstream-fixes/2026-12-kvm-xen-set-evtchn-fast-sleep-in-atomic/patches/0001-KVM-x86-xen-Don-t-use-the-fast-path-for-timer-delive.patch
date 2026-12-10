@@ -1,5 +1,5 @@
 From 7698281871d73b3909b834bb51b127e000855a32 Mon Sep 17 00:00:00 2001
-From: "YuKun.Song" <rkun18@outlook.com>
+From: "YuKun.Song" <rkun422@gmail.com>
 Date: Thu, 10 Dec 2026 18:26:05 +0800
 Subject: [PATCH] KVM: x86/xen: Don't use the fast path for timer delivery on
  PREEMPT_RT
@@ -38,7 +38,7 @@ Fixes: 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer delivery")
 Cc: stable@vger.kernel.org
 Reported-by: syzbot+e42793f1299e53beb2ee@syzkaller.appspotmail.com
 Closes: https://syzkaller.appspot.com/bug?extid=e42793f1299e53beb2ee
-Signed-off-by: YuKun.Song <rkun18@outlook.com>
+Signed-off-by: YuKun.Song <rkun422@gmail.com>
 ---
 Tested on mainline 007722b8211f with the syzbot PREEMPT_RT config and
 the syzbot C reproducer, in QEMU/KVM with nested VMX and
