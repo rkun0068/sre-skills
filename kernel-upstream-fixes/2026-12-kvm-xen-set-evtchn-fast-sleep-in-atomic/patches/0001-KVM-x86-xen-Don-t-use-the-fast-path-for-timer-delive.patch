@@ -1,0 +1,69 @@
+From 7698281871d73b3909b834bb51b127e000855a32 Mon Sep 17 00:00:00 2001
+From: "YuKun.Song" <rkun18@outlook.com>
+Date: Thu, 10 Dec 2026 18:26:05 +0800
+Subject: [PATCH] KVM: x86/xen: Don't use the fast path for timer delivery on
+ PREEMPT_RT
+
+The Xen timer is a hard hrtimer (HRTIMER_MODE_ABS_HARD), so
+xen_timer_callback() runs in hardirq context even on PREEMPT_RT. Since
+commit 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer
+delivery") the callback calls kvm_xen_set_evtchn_fast(), which takes
+gpc->lock with read_lock_irqsave(). gpc->lock is an rwlock_t, which is a
+sleeping lock on PREEMPT_RT, so arming a Xen vCPU timer is enough to
+trigger:
+
+  BUG: sleeping function called from invalid context at kernel/locking/spinlock_rt.c:248
+  ...
+  [ BUG: Invalid wait context ]
+  swapper/0/0 is trying to lock:
+   (&gpc->lock){....}-{3:3}, at: kvm_xen_set_evtchn_fast
+  context-{2:2}
+  Call Trace:
+   <IRQ>
+   rt_read_lock
+   kvm_xen_set_evtchn_fast
+   xen_timer_callback
+   __hrtimer_run_queues
+   hrtimer_interrupt
+
+On PREEMPT_RT, treat the fast path as having returned -EWOULDBLOCK, so
+the callback takes the existing deferred path: it bumps timer_pending
+and kicks the vCPU, which delivers the event from
+kvm_xen_inject_timer_irqs() in process context. This is what the
+callback did before the commit above. The timer still expires at the
+same time; only the delivery moves to the vCPU. Non-RT kernels are not
+affected.
+
+Fixes: 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer delivery")
+Reported-by: syzbot+e42793f1299e53beb2ee@syzkaller.appspotmail.com
+Closes: https://syzkaller.appspot.com/bug?extid=e42793f1299e53beb2ee
+Signed-off-by: YuKun.Song <rkun18@outlook.com>
+---
+Tested on mainline 007722b8211f with the syzbot PREEMPT_RT config and
+the syzbot C reproducer, in QEMU/KVM with nested VMX and
+"-cpu host,+invtsc" (KVM refuses to load on PREEMPT_RT without a
+constant TSC). Without the patch, 3 of 4 VMs hit the splat about one
+second after the reproducer starts. With the patch, 4 VMs ran the
+reproducer for 15 minutes each (about 22,700 runs per VM) with no splat.
+
+ arch/x86/kvm/xen.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/arch/x86/kvm/xen.c b/arch/x86/kvm/xen.c
+index 6aa00f746c..a623f961af 100644
+--- a/arch/x86/kvm/xen.c
++++ b/arch/x86/kvm/xen.c
+@@ -136,7 +136,9 @@ static enum hrtimer_restart xen_timer_callback(struct hrtimer *timer)
+ 	e.port = vcpu->arch.xen.timer_virq;
+ 	e.priority = KVM_IRQ_ROUTING_XEN_EVTCHN_PRIO_2LEVEL;
+ 
+-	rc = kvm_xen_set_evtchn_fast(&e, vcpu->kvm);
++	/* gpc->lock is a sleeping lock on PREEMPT_RT; defer to the vCPU. */
++	rc = IS_ENABLED(CONFIG_PREEMPT_RT) ? -EWOULDBLOCK :
++	     kvm_xen_set_evtchn_fast(&e, vcpu->kvm);
+ 	if (rc != -EWOULDBLOCK) {
+ 		vcpu->arch.xen.timer_expires = 0;
+ 		return HRTIMER_NORESTART;
+-- 
+2.31.1
+
