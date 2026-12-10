@@ -35,6 +35,7 @@ same time; only the delivery moves to the vCPU. Non-RT kernels are not
 affected.
 
 Fixes: 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer delivery")
+Cc: stable@vger.kernel.org
 Reported-by: syzbot+e42793f1299e53beb2ee@syzkaller.appspotmail.com
 Closes: https://syzkaller.appspot.com/bug?extid=e42793f1299e53beb2ee
 Signed-off-by: YuKun.Song <rkun18@outlook.com>
