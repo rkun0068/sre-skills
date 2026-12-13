@@ -1,0 +1,94 @@
+
+From 8fad1d0fb963f14321fa60ac8b65927668eb7093 Mon Sep 17 00:00:00 2001
+From: "YuKun.Song" <rkun422@gmail.com>
+Date: Sun, 13 Dec 2026 14:26:15 +0800
+Subject: [PATCH v2] KVM: x86/xen: Don't expire the Xen timer in hardirq
+ context on PREEMPT_RT
+
+The Xen timer is a hard hrtimer (HRTIMER_MODE_ABS_HARD), so
+xen_timer_callback() runs in hardirq context even on PREEMPT_RT. Since
+commit 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer
+delivery") the callback calls kvm_xen_set_evtchn_fast(), which takes
+gpc->lock with read_lock_irqsave(). gpc->lock is an rwlock_t, which is
+a sleeping lock on PREEMPT_RT, so arming a Xen vCPU timer is enough to
+trigger:
+
+  BUG: sleeping function called from invalid context at kernel/locking/spinlock_rt.c:248
+  ...
+  [ BUG: Invalid wait context ]
+  swapper/0/0 is trying to lock:
+   (&gpc->lock){....}-{3:3}, at: kvm_xen_set_evtchn_fast
+  context-{2:2}
+  Call Trace:
+   <IRQ>
+   rt_read_lock
+   kvm_xen_set_evtchn_fast
+   xen_timer_callback
+   __hrtimer_run_queues
+   hrtimer_interrupt
+
+Use HRTIMER_MODE_ABS instead. On non-RT kernels the timer still
+expires in hardirq context, so behaviour there is unchanged, and the
+callback is no longer marked as hard, which also keeps the
+PROVE_RAW_LOCK_NESTING checks happy. On PREEMPT_RT the timer expires
+in softirq context, where taking gpc->lock is fine, so the fast path
+keeps working.
+
+Fixes: 77c9b9dea4fb ("KVM: x86/xen: Use fast path for Xen timer delivery")
+Cc: stable@vger.kernel.org
+Reported-by: syzbot+e42793f1299e53beb2ee@syzkaller.appspotmail.com
+Closes: https://syzkaller.appspot.com/bug?extid=e42793f1299e53beb2ee
+Signed-off-by: YuKun.Song <rkun422@gmail.com>
+---
+Changes in v2:
+- Switch the Xen timer to HRTIMER_MODE_ABS instead of skipping the
+  fast path on PREEMPT_RT. v1 broke timer delivery on PREEMPT_RT when
+  KVM_XEN_HVM_CONFIG_INTERCEPT_HCALL is not enabled, because the
+  deferred path is only taken in that case (Sashiko review).
+- v1: https://lore.kernel.org/r/20261213050834.89030-1-rkun422@gmail.com
+
+Tested on mainline 007722b8211f with the syzbot PREEMPT_RT config and
+the syzbot C reproducer, in QEMU/KVM with nested VMX and
+"-cpu host,+invtsc". Without the patch, 3 of 4 VMs hit the splat about
+one second after the reproducer starts. With the patch, 4 VMs ran the
+reproducer for 15 minutes each (about 21,700 runs per VM) with no
+splat. The same config with PREEMPT_RT disabled (PROVE_LOCKING and
+PROVE_RAW_LOCK_NESTING on) was also clean, 4 VMs x 15 minutes.
+
+ arch/x86/kvm/xen.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/arch/x86/kvm/xen.c b/arch/x86/kvm/xen.c
+index 6aa00f746c..952e9cc2c4 100644
+--- a/arch/x86/kvm/xen.c
++++ b/arch/x86/kvm/xen.c
+@@ -307,7 +307,7 @@ static void kvm_xen_start_timer(struct kvm_vcpu *vcpu, u64 guest_abs,
+ 	else
+ 		hrtimer_start(&vcpu->arch.xen.timer,
+ 			      ktime_add_ns(kernel_now, delta),
+-			      HRTIMER_MODE_ABS_HARD);
++			      HRTIMER_MODE_ABS);
+ }
+ 
+ static void kvm_xen_stop_timer(struct kvm_vcpu *vcpu)
+@@ -1294,7 +1294,7 @@ int kvm_xen_vcpu_get_attr(struct kvm_vcpu *vcpu, struct kvm_xen_vcpu_attr *data)
+ 		 */
+ 		if (vcpu->arch.xen.timer_expires)
+ 			hrtimer_start_expires(&vcpu->arch.xen.timer,
+-					      HRTIMER_MODE_ABS_HARD);
++					      HRTIMER_MODE_ABS);
+ 
+ 		r = 0;
+ 		break;
+@@ -2371,7 +2371,7 @@ void kvm_xen_init_vcpu(struct kvm_vcpu *vcpu)
+ 
+ 	timer_setup(&vcpu->arch.xen.poll_timer, cancel_evtchn_poll, 0);
+ 	hrtimer_setup(&vcpu->arch.xen.timer, xen_timer_callback, CLOCK_MONOTONIC,
+-		      HRTIMER_MODE_ABS_HARD);
++		      HRTIMER_MODE_ABS);
+ 
+ 	kvm_gpc_init(&vcpu->arch.xen.runstate_cache, vcpu->kvm);
+ 	kvm_gpc_init(&vcpu->arch.xen.runstate2_cache, vcpu->kvm);
+-- 
+2.31.1
+
