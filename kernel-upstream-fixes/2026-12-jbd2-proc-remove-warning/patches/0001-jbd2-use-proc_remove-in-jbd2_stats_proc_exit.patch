@@ -1,0 +1,47 @@
+From 0774319d346582ec47b290a5b3dc5cb83eb7e2ce Mon Sep 17 00:00:00 2001
+From: "YuKun.Song" <rkun422@gmail.com>
+Date: Mon, 14 Dec 2026 18:14:23 +0800
+Subject: [PATCH] jbd2: use proc_remove() in jbd2_stats_proc_exit()
+
+jbd2_stats_proc_init() does not check whether proc_create_data() for
+the "info" file succeeds. If that allocation fails,
+jbd2_stats_proc_exit() later calls remove_proc_entry("info", ...) for an
+entry that does not exist, which triggers the WARNING in
+remove_proc_entry():
+
+  WARNING: fs/proc/generic.c:742 at remove_proc_entry+0x313/0x520
+  Call Trace:
+   jbd2_journal_destroy+0x4ef/0x930
+   ...
+
+This can be reproduced by mounting an ext4 filesystem with fail-nth
+fault injection.
+
+Use proc_remove() on the journal directory instead. It removes the
+directory together with whatever entries were created under it.
+
+Fixes: 8e85fb3f305b ("jbd2: jbd2 stats through procfs")
+Reported-by: syzbot+c9c72dac0af06fc4c94e@syzkaller.appspotmail.com
+Closes: https://syzkaller.appspot.com/bug?extid=c9c72dac0af06fc4c94e
+Signed-off-by: YuKun.Song <rkun422@gmail.com>
+---
+ fs/jbd2/journal.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/fs/jbd2/journal.c b/fs/jbd2/journal.c
+index ee8c916cb9..00aff705f2 100644
+--- a/fs/jbd2/journal.c
++++ b/fs/jbd2/journal.c
+@@ -1246,8 +1246,7 @@ static void jbd2_stats_proc_init(journal_t *journal)
+ 
+ static void jbd2_stats_proc_exit(journal_t *journal)
+ {
+-	remove_proc_entry("info", journal->j_proc_entry);
+-	remove_proc_entry(journal->j_devname, proc_jbd2_stats);
++	proc_remove(journal->j_proc_entry);
+ }
+ 
+ /* Minimum size of descriptor tag */
+-- 
+2.31.1
+

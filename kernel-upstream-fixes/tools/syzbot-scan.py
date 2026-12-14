@@ -43,7 +43,7 @@ class Table(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "table" and "list_table" in (a.get("class") or "") and not self.rows:
+        if tag == "table" and "list_table" in (a.get("class") or "") and not self.in_table:
             self.in_table, self.depth = True, 1
             return
         if not self.in_table:
@@ -101,13 +101,19 @@ def main():
     ap.add_argument("--subsystems", default=DEFAULT_SUBS)
     ap.add_argument("--need-cause", action="store_true", help="only cause-bisected bugs")
     ap.add_argument("--any-repro", action="store_true", help="also keep bugs without a C repro")
+    ap.add_argument("--all-types", action="store_true",
+                    help="keep hangs, stalls and lockdep reports too")
+    ap.add_argument("--last-days", type=float, default=0,
+                    help="only bugs that crashed within N days (0 = any)")
+    ap.add_argument("--no-cause", action="store_true",
+                    help="skip fetching each bug page for the cause commit")
     args = ap.parse_args()
 
     seen, hits = set(), []
     for sub in args.subsystems.split(","):
         try:
             p = Table()
-            p.feed(get(f"{BASE}/upstream/s/{sub}"))
+            p.feed(get(f"{BASE}/upstream" + ("" if sub == "all" else f"/s/{sub}")))
         except Exception as e:  # keep going on one bad subsystem
             print(f"warn: {sub}: {e}", file=sys.stderr)
             continue
@@ -119,7 +125,11 @@ def main():
             title, _, repro, cause, fix, count, last, reported, disc = cells[:9]
             if age_days(reported) > args.days or fix or ("C" not in repro and not args.any_repro):
                 continue
-            if "PATCH" in disc or not GOOD.search(title) or BAD.search(title):
+            if "PATCH" in disc:
+                continue
+            if not args.all_types and (not GOOD.search(title) or BAD.search(title)):
+                continue
+            if args.last_days and age_days(last) > args.last_days:
                 continue
             if args.need_cause and cause != "done":
                 continue
@@ -128,8 +138,9 @@ def main():
         time.sleep(1)
 
     for h in hits:
-        h["commit"], h["subject"] = cause_commit(h["href"])
-        time.sleep(1)
+        h["commit"], h["subject"] = (None, None) if args.no_cause else cause_commit(h["href"])
+        if not args.no_cause:
+            time.sleep(1)
     hits.sort(key=lambda h: (h["commit"] is None, age_days(h["reported"])))
 
     print(f"# syzbot scan: reported within {args.days:g} days, {len(hits)} bugs\n")
