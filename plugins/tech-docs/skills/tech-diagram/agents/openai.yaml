@@ -1,0 +1,6 @@
+# Codex / ChatGPT skill metadata. Claude Code ignores this file.
+interface:
+  display_name: "Tech diagram"
+  short_description: "Turn technical knowledge into editable Excalidraw diagrams"
+policy:
+  allow_implicit_invocation: true

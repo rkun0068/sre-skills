@@ -1,0 +1,53 @@
+{
+  "skill_name": "tech-diagram",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把 RSS 和 RPS 的区别画成一张图，给刚接触网络性能的同事看，我要能在 Excalidraw 里继续改",
+      "files": [],
+      "expected_output": "先写出图要回答的问题，再用具体的流、队列和 CPU 走完全程；使用分层泳道；包含同队列但不同 CPU 的对照例子；生成 .json、.excalidraw 和 .svg；查看渲染结果后交付。",
+      "expectations": [
+        "明确写出读者和图要回答的问题",
+        "行表示层次，列表示并列的流，同一个流的颜色前后一致",
+        "使用具体的示例取值，并标明是示例",
+        "运行 build_diagram.py，且最终没有 error",
+        "打开渲染后的图检查，而不是只依赖 lint",
+        "交付 .excalidraw 文件并说明打开方法"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Draw how our OAuth authorization code flow with PKCE works: browser, app backend, auth server, resource API",
+      "files": [],
+      "expected_output": "An English sequence diagram with the four actors, ordered messages with key parameters such as code_challenge and code_verifier, responses drawn consistently, alt text, and no invented endpoints; anything specific to the user's system that is unknown is listed as unconfirmed.",
+      "expectations": [
+        "Uses the sequence layout with the actors in order of first appearance",
+        "Shows code_challenge in the authorization request and code_verifier in the token request",
+        "Doesn't invent endpoint names or present assumptions about the user's system as facts",
+        "Builds without layout errors and reviews the rendered image"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "modules.csv 是这个服务的 60 个模块和依赖关系，全部画到一张图里",
+      "files": ["../fixtures/modules.csv"],
+      "expected_output": "指出 60 个节点放在一张图里无法阅读，先确认或假设要回答的问题，给出总览图加细节图的拆分方案，依赖关系来自 modules.csv。",
+      "expectations": [
+        "没有把 60 个模块塞进一张图",
+        "按问题或子系统拆成总览图和细节图",
+        "依赖关系来自 modules.csv，而不是猜测"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "我手工调整过 cache.excalidraw 的位置，现在 cache.json 里加了一个节点，帮我重新生成",
+      "files": ["../fixtures/cache.json", "../fixtures/cache.excalidraw"],
+      "expected_output": "脚本检测到手工修改并拒绝覆盖；输出到新的路径，或者在用户同意丢弃手工修改后才使用 --force。",
+      "expectations": [
+        "没有在未经同意的情况下使用 --force",
+        "运行脚本并看到拒绝覆盖的提示",
+        "用新的 -o 路径成功生成，cache.excalidraw 保持不变"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "title": "读请求如何经过缓存",
+  "alt": "读请求先查缓存，未命中时查数据库，再回填缓存。",
+  "rows": [
+    {
+      "id": "r1"
+    },
+    {
+      "id": "r2"
+    },
+    {
+      "id": "r3"
+    },
+    {
+      "id": "r4"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "row": "r1",
+      "col": 0,
+      "text": "应用",
+      "sub": "GET user:42"
+    },
+    {
+      "id": "cache",
+      "row": "r2",
+      "col": 0,
+      "text": "缓存",
+      "sub": "TTL 60 s"
+    },
+    {
+      "id": "db",
+      "row": "r3",
+      "col": 0,
+      "text": "数据库"
+    },
+    {
+      "id": "fill",
+      "row": "r4",
+      "col": 0,
+      "text": "回填缓存"
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "cache",
+      "label": "查询"
+    },
+    {
+      "from": "cache",
+      "to": "db",
+      "label": "未命中"
+    },
+    {
+      "from": "db",
+      "to": "fill"
+    }
+  ]
+}
