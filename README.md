@@ -6,7 +6,7 @@
 |---|---|---|
 | [sre-docs](plugins/sre-docs) | 按统一标准起草、补全和评审 SRE / 安全可靠性文档 | Google《[Building Secure and Reliable Systems](https://google.github.io/building-secure-and-reliable-systems/raw/toc.html)》（BSRS） |
 | [sre-kernel](plugins/sre-kernel) | 通过 SSH 对 Linux 主机（RHEL 系、Ubuntu）做只读的内核问题排查 | [内核 bug-hunting 指南](https://docs.kernel.org/translations/zh_CN/admin-guide/bug-hunting.html)、[Brendan Gregg Linux Performance](https://www.brendangregg.com/linuxperf.html)，并借鉴了 [intel/linux-kernel-oops](https://github.com/intel/linux-kernel-oops) 的设计 |
-| [tech-docs](plugins/tech-docs) | 按 Google 风格编写和评审开发者文档、用户文档（中英文） | [Google developer documentation style guide](https://developers.google.com/style) |
+| [tech-docs](plugins/tech-docs) | 按 Google 风格编写和评审开发者文档、用户文档（中英文），并把技术知识画成可编辑的图 | [Google developer documentation style guide](https://developers.google.com/style) |
 
 ## 安装
 
@@ -152,6 +152,7 @@ kernel-triage：确认目标 → ssh -o BatchMode=yes <host> 'bash -s' < collect
 |---|---|---|
 | [tech-doc-style](plugins/tech-docs/skills/tech-doc-style/SKILL.md) | 风格规则和评审：语气、语法、标题、列表、步骤、代码与占位符、链接、无障碍、包容性语言、不过时的措辞，以及中文排版适配 | `lint_style.py`；references 包括词汇表、格式、步骤、代码与命令、API 参考、无障碍、中文文档 |
 | [tech-doc-writing](plugins/tech-docs/skills/tech-doc-writing/SKILL.md) | 根据读者的需求选择文档类型，从代码中收集事实后起草，验证命令，最后运行 lint | 8 个模板：README、quickstart、how-to、tutorial、concept、reference、troubleshooting、release notes |
+| [tech-diagram](plugins/tech-docs/skills/tech-diagram/SKILL.md) | 把机制、流程、协议画成讲解图：先提取问题、层次、决策点和具体取值，再选图型并生成 | `build_diagram.py`；3 个可直接修改的示例：分层泳道、决策流程、时序图 |
 
 lint 可以单独使用，也可以接入 CI：
 
@@ -160,6 +161,14 @@ python3 plugins/tech-docs/skills/tech-doc-style/scripts/lint_style.py --strict d
 ```
 
 它会自动识别中英文，跳过代码块、行内代码和 URL，并在代码块中检查占位符的写法。语义层面的规则（例如语气、条件放在指令之前）仍需人工检查。
+
+绘图脚本把 JSON spec 转换为可编辑的 `.excalidraw` 和 `.svg`，并检查箭头穿过节点、标签重叠等布局问题：
+
+```bash
+python3 plugins/tech-docs/skills/tech-diagram/scripts/build_diagram.py DIAGRAM.json --png
+```
+
+它只依赖 Python 标准库。`--png` 需要本机有 `rsvg-convert` 或 Chrome/Chromium。
 
 ## 校验
 
@@ -176,7 +185,8 @@ python3 scripts/validate_skills.py
 - 脚本语法与可执行权限；
 - evals 的数量和引用的样例文件；
 - 用 `extract_oops.py` 对样例日志做回归测试；
-- 用 `lint_style.py` 对样例文档做回归测试：bad 样例必须报出指定的规则，good 样例不能有任何发现。
+- 用 `lint_style.py` 对样例文档做回归测试：bad 样例必须报出指定的规则，good 样例不能有任何发现；
+- 用 `build_diagram.py` 做回归测试：示例 spec 不能有任何发现，bad 样例必须报出指定的规则。
 
 ## 版权说明
 

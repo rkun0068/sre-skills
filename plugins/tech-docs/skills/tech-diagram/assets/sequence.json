@@ -1,0 +1,19 @@
+{
+  "title": "TCP 三次握手",
+  "subtitle": "示例初始序列号：客户端 100，服务端 300",
+  "alt": "时序图。客户端发送 SYN，序列号 100；服务端进入 SYN-RECEIVED，回复 SYN 加 ACK，序列号 300，确认号 101；客户端收到后进入 ESTABLISHED，并回复 ACK，序列号 101，确认号 301；服务端收到 ACK 后进入 ESTABLISHED。",
+  "layout": "sequence",
+  "actors": [
+    {"id": "c", "text": "客户端", "sub": "connect()", "color": "blue"},
+    {"id": "s", "text": "服务端", "sub": "listen()", "color": "green"}
+  ],
+  "messages": [
+    {"from": "c", "to": "s", "text": "SYN seq=100", "color": "blue"},
+    {"from": "s", "to": "s", "text": "进入 SYN-RECEIVED"},
+    {"from": "s", "to": "c", "text": "SYN+ACK seq=300, ack=101", "color": "green"},
+    {"note": "客户端进入 ESTABLISHED", "over": ["c"], "color": "blue"},
+    {"from": "c", "to": "s", "text": "ACK seq=101, ack=301", "color": "blue"},
+    {"note": "服务端进入 ESTABLISHED", "over": ["s"], "color": "green"}
+  ],
+  "notes": ["SYN 占用一个序列号，所以确认号是对方的初始序列号加 1。"]
+}

@@ -4,6 +4,8 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +48,13 @@ LINT_FIXTURES = {
                   "zh-inclusive", "zh-exclaim", "placeholder-angle", "link-text", "heading-punct"],
     "good-en.md": [],
     "good-zh.md": [],
+}
+
+# layout rule -> level that build_diagram.py must report for bad-diagram.json; the example specs must be clean
+DIAGRAM_BAD_RULES = {
+    "edge-through-node": "error", "edge-direction": "error", "edge-over-label": "error", "label-over-node": "error",
+    "label-overlap": "error", "edge-over-edge-label": "warn", "edge-crossings": "warn", "orphan-node": "warn",
+    "long-line": "warn",
 }
 
 errors = []
@@ -239,6 +248,30 @@ def check_lint_fixtures(plugin_dir):
             err(f"lint_style.py on {name}: missing rules {sorted(missing)}")
 
 
+def check_diagram_specs(plugin_dir):
+    skill = plugin_dir / "skills" / "tech-diagram"
+    bad = plugin_dir / "evals" / "fixtures" / "bad-diagram.json"
+    with tempfile.TemporaryDirectory() as tmp:
+        for spec in [*sorted((skill / "assets").glob("*.json")), bad]:
+            out = Path(tmp) / spec.stem
+            try:
+                r = subprocess.run([sys.executable, str(skill / "scripts" / "build_diagram.py"), str(spec),
+                                    "-o", str(out), "--format", "json"], capture_output=True, text=True, timeout=30)
+                got = {f["rule"]: f["level"] for f in json.loads(r.stdout)["findings"]}
+                json.loads(Path(f"{out}.excalidraw").read_text(encoding="utf-8"))
+                ET.parse(f"{out}.svg")
+            except (subprocess.TimeoutExpired, ValueError, KeyError, OSError, ET.ParseError) as e:
+                err(f"build_diagram.py on {spec.name}: no valid output: {e!r}")
+                continue
+            if r.returncode != (1 if spec == bad else 0):
+                err(f"build_diagram.py on {spec.name}: unexpected exit code {r.returncode}")
+            if spec != bad and got:
+                err(f"build_diagram.py on {spec.name}: expected no findings, got {sorted(got)}")
+            missing = {k for k, v in DIAGRAM_BAD_RULES.items() if got.get(k) != v} if spec == bad else set()
+            if missing:
+                err(f"build_diagram.py on {spec.name}: missing or wrong level: {sorted(missing)}")
+
+
 def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     check_manifests()
@@ -261,6 +294,7 @@ def main():
             check_kernel_fixtures(plugin_dir)
         elif plugin_dir.name == "tech-docs":
             check_lint_fixtures(plugin_dir)
+            check_diagram_specs(plugin_dir)
 
     total = sum(DESCRIPTION_LENGTHS)
     if total > MAX_DESCRIPTION_TOTAL:

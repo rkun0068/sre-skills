@@ -20,7 +20,7 @@
     {
       "name": "tech-docs",
       "source": "./plugins/tech-docs",
-      "description": "Write and review developer and end-user documentation (README, quickstart, how-to, tutorial, concept, reference, troubleshooting, release notes) in Google developer documentation style, in English or Chinese."
+      "description": "Write and review developer and end-user documentation (README, quickstart, how-to, tutorial, concept, reference, troubleshooting, release notes) in Google developer documentation style, in English or Chinese, and turn technical knowledge into editable Excalidraw diagrams."
     }
   ]
 }

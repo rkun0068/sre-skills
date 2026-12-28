@@ -1,0 +1,22 @@
+{
+  "title": "Layout problems",
+  "alt": "A deliberately broken diagram for regression tests.",
+  "rows": [{"id": "r1", "label": "Row one"}, {"id": "r2", "label": "Row two"}, {"id": "r3"}],
+  "nodes": [
+    {"id": "a", "row": "r1", "col": 0, "text": "A"},
+    {"id": "b", "row": "r1", "col": 1, "text": "B"},
+    {"id": "c", "row": "r1", "col": 2, "text": "C"},
+    {"id": "d", "row": "r2", "col": 0, "text": "D"},
+    {"id": "e", "row": "r2", "col": 1, "text": "E"},
+    {"id": "f", "row": "r3", "col": 0, "text": "F with one very long line that nobody will be able to read"},
+    {"id": "lonely", "row": "r3", "col": 1, "text": "G"}
+  ],
+  "edges": [
+    {"from": "a", "to": "c", "label": "skips over B"},
+    {"from": "a", "to": "e", "label": "first long label"},
+    {"from": "b", "to": "d", "label": "second long label"},
+    {"from": "a", "to": "d", "from_side": "top", "to_side": "bottom"},
+    {"from": "d", "to": "a", "from_side": "left", "to_side": "left"},
+    {"from": "f", "to": "a", "from_side": "left", "to_side": "left"}
+  ]
+}

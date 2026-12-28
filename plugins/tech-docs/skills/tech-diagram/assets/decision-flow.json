@@ -1,0 +1,24 @@
+{
+  "title": "一个请求何时重试",
+  "subtitle": "示例策略：最多重试 3 次，指数退避",
+  "alt": "决策流程图。请求返回后先判断是否成功，成功则返回结果；失败时判断请求是否幂等、错误是否可重试、已重试次数是否小于 3，三项都满足则退避后重新发送，否则返回错误。",
+  "edge_style": "elbow",
+  "rows": [{"id": "r1"}, {"id": "r2"}, {"id": "r3"}, {"id": "r4"}],
+  "nodes": [
+    {"id": "send", "row": "r1", "col": 1, "text": "发送请求", "sub": "超时 2 s", "color": "blue"},
+    {"id": "ok", "row": "r2", "col": 1, "text": "成功？", "shape": "diamond"},
+    {"id": "done", "row": "r2", "col": 0, "text": "返回结果", "color": "green"},
+    {"id": "retry", "row": "r3", "col": 1, "text": "请求幂等、错误可重试\n且已重试 < 3 次？", "shape": "diamond"},
+    {"id": "fail", "row": "r3", "col": 0, "text": "返回错误", "color": "red"},
+    {"id": "wait", "row": "r4", "col": 1, "text": "退避等待", "sub": "1 s → 2 s → 4 s", "color": "orange"}
+  ],
+  "edges": [
+    {"from": "send", "to": "ok"},
+    {"from": "ok", "to": "done", "label": "是", "color": "green"},
+    {"from": "ok", "to": "retry", "label": "否"},
+    {"from": "retry", "to": "fail", "label": "否", "color": "red"},
+    {"from": "retry", "to": "wait", "label": "是"},
+    {"from": "wait", "to": "send", "from_side": "right", "to_side": "right", "label": "重试次数 + 1", "color": "orange"}
+  ],
+  "notes": ["幂等：重复执行不会产生额外的副作用。非幂等请求失败后直接返回错误。"]
+}
